@@ -1,0 +1,82 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Build e lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+
+  deploy:
+    name: Deploy no servidor
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_PATH: /opt/planilha-dashboard
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enviar arquivos para o servidor
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ env.SERVER_HOST }}
+          username: ${{ env.SERVER_USER }}
+          password: ${{ env.SERVER_PASSWORD }}
+          port: 22
+          source: "Dockerfile,docker-compose.yml,.dockerignore,nginx,app"
+          target: ${{ env.DEPLOY_PATH }}
+          overwrite: true
+          strip_components: 0
+
+      - name: Build e subir container
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ env.SERVER_HOST }}
+          username: ${{ env.SERVER_USER }}
+          password: ${{ env.SERVER_PASSWORD }}
+          port: 22
+          script: |
+            set -euo pipefail
+            cd "${{ env.DEPLOY_PATH }}"
+            if ! command -v docker >/dev/null 2>&1; then
+              echo "Docker não encontrado. Instale Docker no servidor."
+              exit 1
+            fi
+            docker compose version >/dev/null 2>&1 || docker-compose version >/dev/null 2>&1 || {
+              echo "Docker Compose não encontrado."
+              exit 1
+            }
+            COMPOSE="docker compose"
+            docker compose version >/dev/null 2>&1 || COMPOSE="docker-compose"
+            $COMPOSE down --remove-orphans 2>/dev/null || true
+            $COMPOSE build --pull
+            $COMPOSE up -d
+            $COMPOSE ps
+            docker image prune -f

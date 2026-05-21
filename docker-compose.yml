@@ -1,0 +1,7 @@
+services:
+  planilha-dashboard:
+    build: .
+    container_name: planilha-dashboard
+    ports:
+      - "7391:80"
+    restart: unless-stopped

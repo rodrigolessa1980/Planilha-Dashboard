@@ -1,0 +1,14 @@
+.git
+.github
+**/.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+*.log
+.DS_Store
+.idea
+.vscode
+planilhas
+README.md
+app/README.md

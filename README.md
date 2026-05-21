@@ -35,6 +35,10 @@ app/          → Código React + TypeScript (Vite)
 planilhas/    → Planilhas de exemplo para testes
 ```
 
+## Deploy (Docker + CI/CD)
+
+Deploy automático na porta **7391** via GitHub Actions. Detalhes: [DEPLOY.md](./DEPLOY.md).
+
 ## Stack
 
 - React, TypeScript, Tailwind CSS
