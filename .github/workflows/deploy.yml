@@ -48,7 +48,7 @@ jobs:
         with:
           host: ${{ env.SERVER_HOST }}
           username: ${{ env.SERVER_USER }}
-          password: ${{ env.SERVER_PASSWORD }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
           port: 22
           source: "Dockerfile,docker-compose.yml,.dockerignore,nginx,app"
           target: ${{ env.DEPLOY_PATH }}
@@ -60,7 +60,7 @@ jobs:
         with:
           host: ${{ env.SERVER_HOST }}
           username: ${{ env.SERVER_USER }}
-          password: ${{ env.SERVER_PASSWORD }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
           port: 22
           script: |
             set -euo pipefail
